@@ -418,6 +418,25 @@ class TestToolsetWarmUp:
         # The added toolset's own warm_up() is invoked, warming its tools.
         assert added.warm_up_count == 1
         assert all(tool.warm_up_count == 1 for tool in added_tools)
+    def test_add_lazy_toolset_before_warm_up(self, add_tool):
+        class LazyToolset(Toolset):
+            def __init__(self):
+                super().__init__([])
+
+            def warm_up(self):
+                if self._is_warmed_up:
+                    return
+                self.tools = [add_tool]
+                self._is_warmed_up = True
+
+        parent = Toolset()
+        lazy = LazyToolset()
+
+        parent.add(lazy)
+        parent.warm_up()
+
+        assert lazy._is_warmed_up is True
+        assert [tool.name for tool in parent] == ["add"]
 
     def test_plus_returns_new_unwarmed_toolset(self):
         ts1 = Toolset([WarmUpCountingTool("a")])
